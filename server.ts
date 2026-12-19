@@ -35,6 +35,39 @@ async function startServer() {
   const app = express();
   app.use(express.json({ limit: '4mb' }));
 
+  // Allow the GitHub Pages frontend to call this separately hosted API.
+  // Requests without an Origin (health checks and server-to-server calls) remain allowed.
+  const allowedOrigins = new Set(
+    (process.env.CORS_ORIGIN ?? 'https://stoicman7.github.io')
+      .split(',')
+      .map((value) => value.trim())
+      .filter(Boolean)
+  );
+
+  app.use((req, res, next) => {
+    const origin = req.headers.origin;
+    if (origin && !allowedOrigins.has(origin) && !allowedOrigins.has('*')) {
+      res.status(403).json({ error: 'This website origin is not allowed to use the Meridian Scholar API.' });
+      return;
+    }
+    if (origin) {
+      res.setHeader('Access-Control-Allow-Origin', allowedOrigins.has('*') ? '*' : origin);
+      res.setHeader('Vary', 'Origin');
+    }
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+    if (req.method === 'OPTIONS') {
+      res.status(204).end();
+      return;
+    }
+    next();
+  });
+
+  // Render and uptime monitors use this endpoint to confirm the API is running.
+  app.get('/api/health', (_req, res) => {
+    res.json({ ok: true, service: 'Meridian Scholar API', uptimeSeconds: Math.floor((Date.now() - STARTED_AT) / 1000) });
+  });
+
   // Capabilities endpoint (exposes ONLY boolean configuration flags, never secrets)
   app.get('/api/capabilities', (_req, res) => {
     res.json({
