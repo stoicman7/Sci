@@ -16,7 +16,7 @@ import {
 
 // Optional absolute backend URL for static hosting (e.g. GitHub Pages).
 // Leave unset when running the Express server locally on the same origin.
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '');
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || (import.meta.env.PROD ? 'https://meridian-scholar-api.onrender.com' : '')).replace(/\/+$/, '');
 
 function apiUrl(path: string): string {
   return API_BASE_URL ? `${API_BASE_URL}${path}` : path;
@@ -24,20 +24,29 @@ function apiUrl(path: string): string {
 
 async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
   url = apiUrl(url);
-  const res = await fetch(url, {
-    ...init,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(init?.headers ?? {}),
-    },
-  });
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      ...init,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(init?.headers ?? {}),
+      },
+    });
+  } catch {
+    throw new Error(
+      `The Meridian Scholar API is unavailable at ${API_BASE_URL || 'this origin'}. The backend must be deployed and reachable before scientific search can run.`
+    );
+  }
   if (!res.ok) {
     let msg = `Request failed (${res.status})`;
     try {
       const errBody = (await res.json()) as { error?: string };
       if (errBody?.error) msg = errBody.error;
     } catch {
-      // Keep status message
+      if (res.status === 404 || res.headers.get('content-type')?.includes('text/html')) {
+        msg = 'The scientific API server is not connected. Deploy the backend service and check VITE_API_BASE_URL.';
+      }
     }
     throw new Error(msg);
   }
