@@ -2,37 +2,36 @@
 
 Scientific literature discovery and research-management application.
 
-## Live interface
-
-The frontend is deployed to GitHub Pages:
+## Frontend
 
 https://stoicman7.github.io/Sci/
 
-## Important: frontend and API server
+## Backend deployment (required for Search)
 
-This project has two parts:
+GitHub Pages hosts only the static React frontend. Scientific search, enrichment and discovery use the Express API in `server.ts`, so the API must run as a separate Node.js web service.
 
-- **Frontend:** React + Vite. GitHub Pages can host the production build in `dist/`.
-- **Backend:** the Express server in `server.ts`. It provides `/api/*` endpoints for federated literature search, enrichment and scientific discovery.
+A Render Blueprint is included in `render.yaml`. To create the API service:
 
-GitHub Pages cannot run the Express server. The interface can load on Pages without a backend, but live search, enrichment, dataset discovery, researcher lookup and other API-backed operations require the backend to be deployed separately.
+1. Open [Render](https://render.com/) and sign in.
+2. Choose **New → Blueprint** and connect `stoicman7/Sci`.
+3. Render reads `render.yaml` and creates the `meridian-scholar-api` web service.
+4. Wait for the service health check at `/api/health` to pass.
 
-To connect a deployed backend, add a GitHub Actions repository variable named `VITE_API_BASE_URL` (the backend origin, without a trailing slash). It must serve the same `/api/*` routes. The Pages workflow injects this value during the Vite build. Do not put private API keys in frontend variables.
+The frontend's production build defaults to `https://meridian-scholar-api.onrender.com`. If Render assigns a different service hostname, set the GitHub Actions repository variable `VITE_API_BASE_URL` to the exact Render service origin (for example `https://your-service-name.onrender.com`), then rerun the Pages workflow.
 
-## Run locally
+The API allows requests from `https://stoicman7.github.io` only by default. Additional allowed origins can be supplied as a comma-separated `CORS_ORIGIN` environment variable on Render.
 
-Requirements: Node.js 22 or later.
+The free Render instance may spin down after 15 minutes without traffic and take about a minute to wake up. The first search after inactivity can therefore be slow. See [Render web services](https://render.com/docs/web-services).
 
-1. Install dependencies: `npm install`
-2. Copy `.env.example` to `.env` and configure optional server-side API credentials as needed.
-3. Start the full-stack development server: `npm run dev`
-4. Open the local URL printed by Vite/Express (normally `http://localhost:3000`).
+## Local development
 
-## Production build
+Requirements: Node.js 22.14 or later.
 
-- `npm run build` creates the static frontend in `dist/`.
-- `npm start` starts the Express server. Set `NODE_ENV=production` after building to serve `dist/` and the API from the same Node process.
+1. Run `npm install`.
+2. Copy `.env.example` to `.env` and add optional provider keys as needed.
+3. Run `npm run dev`.
+4. Open the local address printed by the server (normally `http://localhost:3000`).
 
 ## Data
 
-The personal library, projects, reading states, tracked searches and preferences are stored locally in the browser. Use the application's backup/export feature to keep a separate copy.
+The personal library, projects, reading states, tracked searches and preferences are stored locally in the browser. Export regular backups from the app.
