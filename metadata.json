@@ -1,0 +1,6 @@
+{
+  "name": "Meridian Scholar",
+  "description": "An advanced scientific research, discovery, and literature intelligence platform spanning all disciplines with federated search, multi-source enrichment, citation intelligence, systematic reviews, and publication monitoring.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
