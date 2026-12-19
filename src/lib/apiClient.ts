@@ -14,7 +14,16 @@ import {
   ServerCapabilities,
 } from '../types/research';
 
+// Optional absolute backend URL for static hosting (e.g. GitHub Pages).
+// Leave unset when running the Express server locally on the same origin.
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\\/+$/, '');
+
+function apiUrl(path: string): string {
+  return API_BASE_URL ? `${API_BASE_URL}${path}` : path;
+}
+
 async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
+  url = apiUrl(url);
   const res = await fetch(url, {
     ...init,
     headers: {
