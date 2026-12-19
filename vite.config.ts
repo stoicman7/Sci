@@ -11,6 +11,12 @@ export default defineConfig(() => {
   return {
     // GitHub Pages serves this project under /Sci/; local development stays at /.
     base: process.env.GITHUB_ACTIONS === 'true' ? '/Sci/' : '/',
+    // The deployed audience includes Chrome 109 (Windows 7). Vite 8's default
+    // Baseline target starts at Chrome 111, which can leave older supported
+    // Chromium browsers unable to parse the production bundle.
+    build: {
+      target: 'chrome109',
+    },
     plugins: [
       react(),
       tailwindcss(),
