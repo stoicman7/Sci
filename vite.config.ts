@@ -6,6 +6,8 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
+    // GitHub Pages serves this project under /Sci/; local development stays at /.
+    base: process.env.GITHUB_ACTIONS === 'true' ? '/Sci/' : '/',
     plugins: [
       react(),
       tailwindcss(),
