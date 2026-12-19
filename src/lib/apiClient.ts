@@ -16,7 +16,7 @@ import {
 
 // Optional absolute backend URL for static hosting (e.g. GitHub Pages).
 // Leave unset when running the Express server locally on the same origin.
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\\/+$/, '');
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '');
 
 function apiUrl(path: string): string {
   return API_BASE_URL ? `${API_BASE_URL}${path}` : path;
