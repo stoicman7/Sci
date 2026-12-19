@@ -1,0 +1,63 @@
+name: Meridian Scholar API smoke test
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/lib/apiClient.ts'
+      - 'server.ts'
+      - 'server/**'
+      - 'render.yaml'
+      - '.github/workflows/api-smoke.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      API_BASE_URL: https://meridian-scholar-api-eudy.onrender.com
+    steps:
+      - name: Check API health and CORS
+        shell: bash
+        run: |
+          for attempt in $(seq 1 12); do
+            if curl --fail --silent --show-error \
+              -H "Origin: https://stoicman7.github.io" \
+              "$API_BASE_URL/api/health" -o health.json; then
+              node -e "const h=require('./health.json'); if(h.ok!==true) process.exit(1); console.log('API health OK:', h.service);"
+              exit 0
+            fi
+            echo "API not ready yet (attempt $attempt/12)"
+            sleep 5
+          done
+          echo "API health check failed."
+          exit 1
+
+      - name: Run a real OpenAlex literature search
+        shell: bash
+        run: |
+          curl --fail-with-body --silent --show-error --max-time 90 \
+            -X POST "$API_BASE_URL/api/search" \
+            -H "Origin: https://stoicman7.github.io" \
+            -H "Content-Type: application/json" \
+            -d '{"query":"machine learning","field":"all","sort":"relevance","providers":["openalex"],"page":1,"perProviderLimit":5}' \
+            -o search.json
+          node --input-type=module -e '
+            import fs from "node:fs";
+            const data = JSON.parse(fs.readFileSync("search.json", "utf8"));
+            if (!Array.isArray(data.results) || !Array.isArray(data.providerStatuses)) {
+              throw new Error("Search endpoint returned an unexpected response shape.");
+            }
+            const provider = data.providerStatuses.find((item) => item.provider === "openalex");
+            if (!provider || provider.status === "error") {
+              throw new Error("OpenAlex provider failed: " + (provider?.error || "missing provider status"));
+            }
+            if (data.results.length === 0) {
+              throw new Error("OpenAlex returned zero publications for the smoke-test query.");
+            }
+            console.log("Search OK: " + data.results.length + " publication(s); OpenAlex status=" + provider.status);
+          '
